@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Method of distribution -->
+    <!-- Options: app-store, ad-hoc, development, enterprise -->
+    <key>method</key>
+    <string>app-store</string>
+    
+    <!-- Team ID (replace with your Apple Developer Team ID) -->
+    <key>teamID</key>
+    <string>YOUR_TEAM_ID</string>
+    
+    <!-- Upload symbols for crash reporting -->
+    <key>uploadSymbols</key>
+    <true/>
+    
+    <!-- Upload bitcode (deprecated in Xcode 14+, but kept for compatibility) -->
+    <key>uploadBitcode</key>
+    <false/>
+    
+    <!-- Compile bitcode -->
+    <key>compileBitcode</key>
+    <false/>
+    
+    <!-- Signing style -->
+    <!-- Options: manual, automatic -->
+    <key>signingStyle</key>
+    <string>manual</string>
+    
+    <!-- Provisioning profiles -->
+    <dict>
+        <!-- Replace with your app's bundle identifier and provisioning profile name/UUID -->
+        <key>com.guided.app</key>
+        <string>Guided App Store Profile</string>
+    </dict>
+    
+    <!-- Code signing certificate -->
+    <key>signingCertificate</key>
+    <string>Apple Distribution</string>
+    
+    <!-- Whether to strip Swift symbols -->
+    <key>stripSwiftSymbols</key>
+    <true/>
+    
+    <!-- Thinning -->
+    <!-- Options: <none>, <thin-for-all-variants>, model-specific (e.g., iPhone12,1) -->
+    <key>thinning</key>
+    <string>&lt;none&gt;</string>
+    
+    <!-- Manifest for enterprise distribution -->
+    <!-- Not needed for App Store distribution -->
+    <key>manifest</key>
+    <dict>
+        <key>appURL</key>
+        <string></string>
+        <key>displayImageURL</key>
+        <string></string>
+        <key>fullSizeImageURL</key>
+        <string></string>
+    </dict>
+    
+    <!-- iCloud container environment -->
+    <key>iCloudContainerEnvironment</key>
+    <string>Production</string>
+    
+    <!-- On-demand resources asset pack manifest URL -->
+    <!-- <key>onDemandResourcesAssetPacksBaseURL</key>
+    <string></string> -->
+    
+    <!-- Distribution bundle identifier (optional, for alternative distribution) -->
+    <!-- <key>distributionBundleIdentifier</key>
+    <string>com.guided.app</string> -->
+    
+    <!-- App store destination (optional) -->
+    <key>destination</key>
+    <string>upload</string>
+    
+    <!-- Generate app size report -->
+    <key>generateAppStoreInformation</key>
+    <true/>
+</dict>
+</plist>

@@ -1,0 +1,107 @@
+steps:
+  # 1. Setup Flutter
+  - name: 'gcr.io/cloud-builders/git'
+    args: ['clone', 'https://github.com/flutter/flutter.git', '-b', 'stable']
+  
+  - name: 'gcr.io/cloud-builders/git'
+    dir: 'flutter'
+    args: ['checkout', 'stable']
+  
+  # 2. Install Flutter Dependencies
+  - name: 'gcr.io/$PROJECT_ID/flutter'
+    args: ['pub', 'get']
+    dir: '.'
+  
+  # 3. Run Code Generation
+  - name: 'gcr.io/$PROJECT_ID/flutter'
+    args: ['pub', 'run', 'build_runner', 'build', '--delete-conflicting-outputs']
+    dir: '.'
+  
+  # 4. Run Tests
+  - name: 'gcr.io/$PROJECT_ID/flutter'
+    args: ['test', '--coverage']
+    dir: '.'
+  
+  # 5. Analyze Code
+  - name: 'gcr.io/$PROJECT_ID/flutter'
+    args: ['analyze']
+    dir: '.'
+  
+  # 6. Build Android
+  - name: 'gcr.io/$PROJECT_ID/flutter'
+    args: ['build', 'appbundle', '--release']
+    dir: '.'
+  
+  # 7. Build iOS (requires macOS builder)
+  # - name: 'gcr.io/$PROJECT_ID/flutter'
+  #   args: ['build', 'ipa', '--release']
+  #   dir: '.'
+  
+  # 8. Build Web
+  - name: 'gcr.io/$PROJECT_ID/flutter'
+    args: ['build', 'web', '--release']
+    dir: '.'
+  
+  # 9. Build Windows
+  # - name: 'gcr.io/$PROJECT_ID/flutter'
+  #   args: ['build', 'windows', '--release']
+  #   dir: '.'
+  
+  # 10. Build macOS (requires macOS builder)
+  # - name: 'gcr.io/$PROJECT_ID/flutter'
+  #   args: ['build', 'macos', '--release']
+  #   dir: '.'
+  
+  # 11. Upload Android Build to Artifact Registry
+  - name: 'gcr.io/cloud-builders/gsutil'
+    args: [
+      'cp',
+      'build/app/outputs/bundle/release/app-release.aab',
+      'gs://${_ARTIFACT_BUCKET}/${BUILD_ID}/android/app-release.aab'
+    ]
+  
+  # 12. Upload Web Build to Cloud Storage
+  - name: 'gcr.io/cloud-builders/gsutil'
+    args: [
+      'cp',
+      '-r',
+      'build/web/*',
+      'gs://${_WEB_BUCKET}/'
+    ]
+  
+  # 13. Deploy Web to Firebase Hosting (optional)
+  - name: 'gcr.io/$PROJECT_ID/firebase'
+    args: ['deploy', '--only', 'hosting']
+  
+  # 14. Send Build Notification
+  - name: 'gcr.io/cloud-builders/gcloud'
+    args: [
+      'pubsub',
+      'topics',
+      'publish',
+      'build-notifications',
+      '--message',
+      'Build ${BUILD_ID} completed successfully'
+    ]
+
+# Substitutions
+substitutions:
+  _ARTIFACT_BUCKET: 'guided-app-builds'
+  _WEB_BUCKET: 'guided-app-web'
+
+# Timeout
+timeout: 1800s
+
+# Options
+options:
+  machineType: 'N1_HIGHCPU_8'
+  logging: CLOUD_LOGGING_ONLY
+
+# Artifacts
+artifacts:
+  objects:
+    location: 'gs://${_ARTIFACT_BUCKET}/${BUILD_ID}/'
+    paths:
+      - 'build/app/outputs/bundle/release/app-release.aab'
+      - 'build/web/**'
+      - 'coverage/**'

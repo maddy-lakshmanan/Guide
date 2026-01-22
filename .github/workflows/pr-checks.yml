@@ -1,0 +1,157 @@
+name: Pull Request Checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+env:
+  FLUTTER_VERSION: '3.24.0'
+
+jobs:
+  # PR title check
+  pr-title-check:
+    name: Check PR Title
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Validate PR title
+        uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            docs
+            style
+            refactor
+            perf
+            test
+            build
+            ci
+            chore
+          requireScope: false
+
+  # Code review checks
+  code-review:
+    name: Code Review
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+      
+      - name: Get dependencies
+        run: flutter pub get
+      
+      - name: Check formatting
+        run: dart format --set-exit-if-changed .
+      
+      - name: Analyze code
+        run: flutter analyze --fatal-infos
+      
+      - name: Check for TODOs
+        run: |
+          if git diff origin/${{ github.base_ref }} HEAD | grep -i "TODO"; then
+            echo "⚠️ New TODOs detected in PR"
+            git diff origin/${{ github.base_ref }} HEAD | grep -i "TODO"
+          fi
+
+  # Size check
+  size-check:
+    name: App Size Check
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+      
+      - name: Get dependencies
+        run: flutter pub get
+      
+      - name: Build APK
+        run: flutter build apk --release
+      
+      - name: Check APK size
+        run: |
+          APK_SIZE=$(stat -f%z build/app/outputs/flutter-apk/app-release.apk)
+          MAX_SIZE=$((50 * 1024 * 1024)) # 50MB
+          
+          echo "APK Size: $(echo "scale=2; $APK_SIZE / 1024 / 1024" | bc)MB"
+          
+          if [ $APK_SIZE -gt $MAX_SIZE ]; then
+            echo "❌ APK size exceeds 50MB limit"
+            exit 1
+          fi
+
+  # Performance check
+  performance-check:
+    name: Performance Check
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+      
+      - name: Get dependencies
+        run: flutter pub get
+      
+      - name: Run performance tests
+        run: flutter test --coverage test/performance/
+      
+      - name: Analyze startup time
+        run: |
+          flutter build apk --release --tree-shake-icons
+          echo "Build analysis complete - check for optimization opportunities"
+
+  # License check
+  license-check:
+    name: License Check
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+      
+      - name: Get dependencies
+        run: flutter pub get
+      
+      - name: Check licenses
+        run: |
+          flutter pub deps --style=compact > dependencies.txt
+          cat dependencies.txt
+          
+          # Check for GPL or other restrictive licenses
+          if grep -i "GPL" dependencies.txt; then
+            echo "⚠️ GPL dependency detected - review licensing"
+          fi

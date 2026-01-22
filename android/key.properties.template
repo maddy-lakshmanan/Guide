@@ -1,0 +1,15 @@
+# Android Keystore Configuration
+# This file contains sensitive information and should NEVER be committed to version control
+# Add this file to .gitignore
+
+# Path to your keystore file
+storeFile=keystore.jks
+
+# Keystore password
+storePassword=YOUR_KEYSTORE_PASSWORD
+
+# Key alias
+keyAlias=guided
+
+# Key password
+keyPassword=YOUR_KEY_PASSWORD
